@@ -105,7 +105,7 @@ Il affiche le plan du métro et propose trois fonctions, choisies avec les bouto
 
 **État actuel :** le serveur n'existe pas encore. Le site utilise des **données de démonstration** (des fichiers enregistrés à l'avance). Un seul trajet est disponible (Pont de Neuilly → Villejuif, Louis Aragon), et l'arbre affiché est celui de Prim, même si l'on choisit Kruskal.
 
-### Lancer le site
+### Lancer le site (en local)
 
 Il faut [Node.js](https://nodejs.org) 22.20 ou plus.
 
