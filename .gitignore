@@ -12,3 +12,24 @@ __pycache__/
 
 # Configuration locale et secrets
 .env
+.env.*
+!.env.example
+
+# Front (Node / Vite)
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+*.local
+.vite/
+coverage/
+
+# Journaux
+*.log
+
+# Éditeurs et système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

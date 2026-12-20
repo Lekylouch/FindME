@@ -1,0 +1,82 @@
+{
+ "total_s": 1399,
+ "path": [
+  252,
+  166,
+  258,
+  6,
+  55,
+  127,
+  109,
+  50,
+  77,
+  356,
+  227,
+  228,
+  255,
+  71,
+  254,
+  345,
+  149,
+  241,
+  49,
+  164,
+  244,
+  352,
+  184,
+  161,
+  364,
+  365,
+  363
+ ],
+ "segments": [
+  {
+   "line": "1",
+   "direction": "Château de Vincennes",
+   "from": "Pont de Neuilly",
+   "to": "Palais Royal, Musée du Louvre",
+   "stops": [
+    252,
+    166,
+    258,
+    6,
+    55,
+    127,
+    109,
+    50,
+    77,
+    356,
+    227
+   ],
+   "duration_s": 507
+  },
+  {
+   "line": "7",
+   "direction": "Villejuif, Louis Aragon",
+   "from": "Palais Royal, Musée du Louvre",
+   "to": "Villejuif, Louis Aragon",
+   "stops": [
+    228,
+    255,
+    71,
+    254,
+    345,
+    149,
+    241,
+    49,
+    164,
+    244,
+    352,
+    184,
+    161,
+    364,
+    365,
+    363
+   ],
+   "duration_s": 712
+  }
+ ],
+ "transfers": [
+  "Palais Royal, Musée du Louvre"
+ ]
+}

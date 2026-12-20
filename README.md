@@ -86,3 +86,90 @@ git branch -d feature/nom-de-la-fonctionnalite
 Si Git refuse de supprimer la branche parce que la PR a été fusionnée avec **Squash and merge**, vérifiez d’abord sur GitHub que la PR est bien fusionnée. Vous pourrez alors supprimer la branche locale avec `git branch -D feature/nom-de-la-fonctionnalite`.
 
 GitHub peut également supprimer automatiquement la branche distante après la fusion. Pour activer cette option, un administrateur du dépôt ouvre **Settings > General > Pull Requests**, coche **Automatically delete head branches**, puis enregistre le réglage. Cette option ne supprime que la branche sur GitHub ; chaque membre supprime toujours sa branche locale avec la commande ci-dessus.
+
+## Le front (interface Web « Tracé »)
+
+Cette partie explique l'interface à quelqu'un qui ne connaît pas les technologies utilisées. Son code est dans le dossier `web/`.
+
+### Ce que fait le site
+
+Il affiche le plan du métro et propose trois fonctions, choisies avec les boutons de gauche :
+
+| Fonction | Ce que l'on voit |
+|---|---|
+| Itinéraire | Le trajet entre deux stations, sa durée et les correspondances |
+| Connexité | Une onde de couleurs qui parcourt le réseau pour montrer que tout est relié |
+| ACPM (arbre couvrant de poids minimal) | L'arbre construit arête par arête, comme une vidéo |
+
+**Le site ne fait aucun calcul sur le graphe.** Les algorithmes appartiennent au serveur Python ; le site leur pose une question et dessine la réponse.
+
+**État actuel :** le serveur n'existe pas encore. Le site utilise des **données de démonstration** (des fichiers enregistrés à l'avance). Un seul trajet est disponible (Pont de Neuilly → Villejuif, Louis Aragon), et l'arbre affiché est celui de Prim, même si l'on choisit Kruskal.
+
+### Lancer le site
+
+Il faut [Node.js](https://nodejs.org) 22.20 ou plus.
+
+```bash
+cd web
+npm install      # une seule fois : télécharge les bibliothèques
+npm run dev      # lance le site
+```
+
+Ouvrir ensuite http://localhost:5173. Pour l'arrêter : `Ctrl + C` dans le terminal.
+
+### Les technologies et pourquoi
+
+| Outil | Rôle | Pourquoi ce choix |
+|---|---|---|
+| **React** | Construit la page à partir de petits blocs réutilisables, les *composants* | Chaque zone de l'écran se travaille séparément, et l'affichage se met à jour tout seul quand une donnée change |
+| **TypeScript** | JavaScript avec des types (on précise que la durée est un nombre, etc.) | Les erreurs sont signalées avant de lancer le site |
+| **Vite** | Lance le site pendant le développement et prépare la version finale | Rapide et simple à configurer |
+| **SVG** | Format de dessin vectoriel intégré au navigateur, utilisé pour le plan | Reste net quand on zoome, sans bibliothèque de cartographie : chaque trait est le nôtre |
+| **CSS** | Apparence (couleurs, tailles, disposition) | Suffisant ici, sans bibliothèque supplémentaire |
+
+### Organisation des dossiers
+
+```text
+web/src/
+├── main.tsx        point d'entrée : démarre l'application
+├── App.tsx         assemble l'écran et charge les données
+├── api/            seul endroit qui parle au serveur, et les données de démo (mocks/)
+├── store/          les choix de l'utilisateur, partagés par tous les composants
+├── hooks/          les comportements : chargement, zoom, animations
+├── components/     les morceaux de l'écran, un dossier par zone
+├── styles/         les couleurs (tokens.css) et la mise en page
+└── utils/          petites fonctions (afficher une durée, choisir une couleur)
+```
+
+### Les composants
+
+Un *composant* est un morceau d'écran avec son propre code.
+
+| Composant | Ce qu'il affiche | Utilisation |
+|---|---|---|
+| `Brand` | Le logo et le titre | En haut à gauche |
+| `CommandBar` | La barre de recherche | Choisir le départ, l'arrivée et le critère, ou les inverser |
+| `StationSelect` | Une liste déroulante de stations | Utilisé deux fois par `CommandBar` ; taper le début d'un nom permet de le trouver |
+| `ModeRail` | Les trois boutons de gauche | Changer de fonction |
+| `MetroMap` | Le plan et les boutons de zoom | Zoomer à la molette, glisser pour se déplacer, cliquer deux stations |
+| `EdgesLayer` | Les lignes en gris | Fond du plan |
+| `RouteLayer` | Le trajet en couleur | Mode itinéraire |
+| `MstLayer` | Les arêtes de l'arbre | Mode ACPM, la dernière ajoutée en jaune |
+| `RouteTicket` | La durée et le détail du trajet | Panneau du bas, mode itinéraire |
+| `ConnectivityPanel` | Le bouton de vérification et son résultat | Panneau du bas, mode connexité |
+| `MstPlayer` | Les boutons lecture, pause, avancer, reculer | Panneau du bas, mode ACPM |
+| `LineBadge` | La pastille ronde d'une ligne | Utilisé par `RouteTicket` |
+
+### Comment les informations circulent
+
+1. L'utilisateur fait un choix (par exemple une station de départ).
+2. Le choix est enregistré dans le **store**, la mémoire commune du site.
+3. `App` demande la nouvelle réponse à `api/client.ts`.
+4. Le plan et le panneau du bas se redessinent avec cette réponse.
+
+### Les choix importants
+
+- **Un seul fichier parle au serveur** (`api/client.ts`) : passer des données de démo à la vraie API ne change rien d'autre. Il suffit de créer un fichier `web/.env` contenant `VITE_MOCK=0` et de lancer le serveur sur le port 8000.
+- **Une station n'est dessinée qu'une fois**, même si plusieurs lignes la desservent (dans le graphe, elle compte un sommet par ligne).
+- **La couleur sert à montrer le résultat** : le réseau au repos est gris, seul ce que l'on regarde est coloré.
+- **Accessibilité** : utilisable au clavier, et les animations sont coupées si le système demande à les réduire.
