@@ -197,7 +197,7 @@ Un *composant* est un morceau d'écran avec son propre code.
 | `StationSelect` | Une liste déroulante de stations | Utilisé deux fois par `CommandBar` ; taper le début d'un nom permet de le trouver |
 | `ModeRail` | Les trois boutons de gauche | Changer de fonction |
 | `MetroMap` | Le plan et les boutons de zoom | Zoomer à la molette, glisser pour se déplacer, cliquer deux stations |
-| `EdgesLayer` | Les lignes en gris | Fond du plan |
+| `EdgesLayer` | Les tronçons, à la couleur de leur ligne | Posés sur le plan officiel, qui sert de fond |
 | `RouteLayer` | Le trajet en couleur | Mode itinéraire |
 | `MstLayer` | Les arêtes de l'arbre | Mode ACPM, la dernière ajoutée en jaune |
 | `RouteTicket` | La durée et le détail du trajet | Panneau du bas, mode itinéraire |
@@ -216,5 +216,5 @@ Un *composant* est un morceau d'écran avec son propre code.
 
 - **Un seul fichier parle au serveur** (`api/client.ts`) : passer des données de démo à la vraie API ne change rien d'autre. Il suffit de créer un fichier `web/.env` contenant `VITE_MOCK=0` et de lancer le serveur sur le port 8000.
 - **Une station n'est dessinée qu'une fois**, même si plusieurs lignes la desservent (dans le graphe, elle compte un sommet par ligne).
-- **La couleur sert à montrer le résultat** : le réseau au repos est gris, seul ce que l'on regarde est coloré.
+- **Le plan officiel sert de fond** (`ressources/Version1/metrof_r.png`) : les coordonnées des stations ont été mesurées sur cette image, donc nos stations et nos lignes colorées se superposent exactement. Quand on cherche un trajet, le reste du réseau s'estompe pour le faire ressortir.
 - **Accessibilité** : utilisable au clavier, et les animations sont coupées si le système demande à les réduire.

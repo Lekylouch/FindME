@@ -3,6 +3,7 @@ import type { Connectivity, Mst, Network, Path, Station } from "../../api/types"
 import { usePanZoom } from "../../hooks/usePanZoom";
 import { useStore } from "../../store/AppStore";
 import { levelColor } from "../../utils/levels";
+import planUrl from "../../../../ressources/Version1/metrof_r.png";
 import { EdgesLayer } from "./EdgesLayer";
 import { MstLayer } from "./MstLayer";
 import { RouteLayer } from "./RouteLayer";
@@ -17,6 +18,8 @@ type Props = {
 };
 
 // Le plan : des couches SVG superposées (lignes, résultat, stations, noms).
+const PLAN = { w: 987, h: 952 };
+
 export function MetroMap({ network, path, mst, mstStep, connectivity, wave }: Props) {
   const { state, dispatch } = useStore();
   const panZoom = usePanZoom();
@@ -47,9 +50,20 @@ export function MetroMap({ network, path, mst, mstStep, connectivity, wave }: Pr
   return (
     <div className="map">
       <svg ref={panZoom.ref} viewBox={panZoom.viewBox} {...panZoom.handlers} role="group" aria-label="Plan du métro. Cliquer une station pour choisir le départ puis l'arrivée ; au clavier, utiliser les listes Départ et Arrivée.">
-        <EdgesLayer network={network} byId={byId} />
+        {/* Fond : le plan officiel. Les coordonnées des stations sont mesurées sur cette image (987 × 952), donc tout s'aligne. */}
+        <defs>
+          {/* Fondu sur les bords : la carte se fond dans le fond de page au lieu de former un rectangle. */}
+          <filter id="plan-blur" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="22" />
+          </filter>
+          <mask id="plan-fade">
+            <rect x={36} y={36} width={PLAN.w - 72} height={PLAN.h - 72} fill="#fff" filter="url(#plan-blur)" />
+          </mask>
+        </defs>
+        <image className="plan" href={planUrl} x={0} y={0} width={PLAN.w} height={PLAN.h} mask="url(#plan-fade)" />
+        <EdgesLayer network={network} byId={byId} colors={colors} dimmed={route !== null || state.mode !== "route"} />
         {route && <RouteLayer key={route.path.join()} path={route} byId={byId} colors={colors} />}
-        {state.mode === "mst" && mst && <MstLayer mst={mst} step={mstStep} byId={byId} />}
+        {state.mode === "mst" && mst && <MstLayer mst={mst} step={mstStep} byId={byId} colors={colors} />}
 
         {/* Cercles des stations, cliquables en mode itinéraire */}
         <g className="stations">
