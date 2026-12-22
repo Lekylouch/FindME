@@ -36,20 +36,21 @@ def mst_to_dict(res):
 
 
 def prim(graph, start=None):
-    """Prim avec tas binaire : sert à recouper Kruskal dans les tests (graphe connexe)."""
+    """Prim avec tas binaire ; renvoie aussi les arêtes dans l'ordre de sélection."""
     ids = graph.vertex_ids()
     start = ids[0] if start is None else start
-    in_tree, total = {start}, 0
+    in_tree, total, tree = {start}, 0, []
     heap = MinHeap()
     for v, e in graph.neighbors(start):
         heap.push(e.weight, (v, e.a, e.b))
     while len(heap) and len(in_tree) < len(ids):
-        w, (v, _, _) = heap.pop()
+        w, (v, a, b) = heap.pop()
         if v in in_tree:
             continue
         in_tree.add(v)
         total += w
+        tree.append((graph.edge_between(a, b), total))
         for nv, ne in graph.neighbors(v):
             if nv not in in_tree:
                 heap.push(ne.weight, (nv, ne.a, ne.b))
-    return {"total": total, "spanning": len(in_tree) == len(ids)}
+    return {"edges": tree, "total": total, "spanning": len(in_tree) == len(ids)}
