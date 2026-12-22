@@ -48,6 +48,7 @@ Exemples de noms de branches :
 - `feature/recherche-itineraire`
 - `feature/verification-connexite`
 - `test/algorithme-dijkstra`
+- `feature/python-graph-algo`
 
 Travaillez et enregistrez vos changements sur votre branche. Avant de les proposer, vérifiez les fichiers modifiés et lancez les tests :
 
@@ -86,6 +87,50 @@ git branch -d feature/nom-de-la-fonctionnalite
 Si Git refuse de supprimer la branche parce que la PR a été fusionnée avec **Squash and merge**, vérifiez d’abord sur GitHub que la PR est bien fusionnée. Vous pourrez alors supprimer la branche locale avec `git branch -D feature/nom-de-la-fonctionnalite`.
 
 GitHub peut également supprimer automatiquement la branche distante après la fusion. Pour activer cette option, un administrateur du dépôt ouvre **Settings > General > Pull Requests**, coche **Automatically delete head branches**, puis enregistre le réglage. Cette option ne supprime que la branche sur GitHub ; chaque membre supprime toujours sa branche locale avec la commande ci-dessus.
+
+Moteur algorithmique & backend Python (python/)
+La partie algorithmique (issue du prototype local et apportée sur la branche dédiée feat/python-graph-algo) est placée dans python/ à la racine du dépôt, au même niveau que ressources/ et web/.
+
+### Architecture du dépôt
+
+```text
+FindME/
+├── .github/workflows/deploy.yml
+├── python/
+│   ├── metro_graph/            # structures, graphe, chargeurs V1/V2, algorithmes, service
+│   └── tests/                  # tests unitaires (unittest)
+├── ressources/
+│   ├── Examples/
+│   ├── Version1/               # metro.txt, pospoints.txt (données V1 de référence)
+│   └── Version2_Version3/
+└── web/                        # interface React / TypeScript / Vite                       # interface React / TypeScript / Vite
+```
+
+### Modules et algorithmes 
+
+| Sujet | Réalisation | Fichier |
+|---|---|---|
+| Graphe valué | Liste d’adjacence + liste d’arêtes ; sommet = (station, ligne) | `python/metro_graph/graph.py` |
+| Connexité | BFS O(V+E) + simulation de fermetures de lignes/stations | `python/metro_graph/connectivity.py` |
+| ACPM | Kruskal + Union-Find, propagation, poids total | `python/metro_graph/mst.py` |
+| PCC | Dijkstra (tas maison), multi-sources/cibles, correspondances | `python/metro_graph/shortest_path.py` |
+| Chargement V1 | Nettoyage et parsing metro.txt / pospoints.txt | `python/metro_graph/loader_v1.py` |
+| Pipeline V2 (GTFS) | Prétraitement GTFS IDFM → graphe | `python/metro_graph/gtfs.py`, `python/metro_graph/loader_v2.py` |
+| Orchestration | Préparation des graphes et requêtes métier | `python/metro_graph/service.py` |
+| Tests | unittest (algorithmes, GTFS, API/conformité) | `python/tests/` |
+
+### Données V1 / V2 et choix de PR
+
+- **Données V1** : `metro.txt` et `pospoints.txt` restent dans `ressources/Version1/` (non dupliqués dans `python/data/v1/` pour éviter les doublons dans la PR).
+- **Fichiers exclus de la PR** : les fichiers autonomes de l’ancien prototype (`server.py`, `lancer.bat`, `lancer.sh`, `lancer.command`, `docs/`, `venv/`) n’ont pas été poussés afin de ne pas créer de doublon avec Flask / `web/`.
+
+### Lancer les tests Python & état de l’intégration
+Lancer les tests Python & état de l’intégration
+`python -m unittest discover -s python/tests`
+
+Les algorithmes et structures de metro_graph/ sont prêts côté Python.
+
+Limites temporaires avant branchement complet : tant que loader_v1.py / service.py et les tests n’utilisent pas explicitement ressources/Version1/ et que l’API Flask (port 8000) n’est pas reliée à web/, les suites V1Test, ApiTest, ConformityTest et PortabilityTest peuvent remonter des erreurs de chemins ou d’imports (data/v1/, server.py, web/).
 
 ## Le front (interface Web « Tracé »)
 
