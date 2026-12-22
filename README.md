@@ -1,21 +1,45 @@
 # FindME
 
-Projet académique « Métro, Efrei, Dodo » visant à concevoir un moteur de calcul d’itinéraires et d’analyse du réseau de métro parisien, accompagné d’une interface Web développée avec Flask.
+Projet académique **« Métro, Efrei, Dodo »** consacré à la conception d'un moteur de calcul d'itinéraires et d'analyse du réseau de métro parisien. FindME réunit trois parties : un **moteur Python**, une **API FastAPI** et une **interface Web React/TypeScript**.
 
-Les documents de référence, exemples et données du sujet sont conservés dans le dossier `ressources/`.
 
-## Récupérer le projet
+## 1. Présentation
 
-Clonez le dépôt puis placez-vous dans son dossier :
+### Objectifs et fonctionnalités
+
+FindME vise à représenter le métro sous forme de graphe et à exploiter des algorithmes pour :
+
+- **Rechercher un itinéraire** entre deux stations, avec la durée et les correspondances.
+- **Étudier la connexité** du réseau et visualiser un parcours en largeur (BFS).
+- **Construire un arbre couvrant de poids minimal (ACPM)** et visualiser ses étapes.
+
+L'interface présente les résultats, tandis que les calculs sur le graphe sont effectués en Python côté serveur.
+
+### Technologies principales
+
+- **Moteur** : Python.
+- **Backend HTTP** : FastAPI.
+- **Frontend** : React, TypeScript, Vite, SVG et CSS.
+
+## 2. Récupérer le projet
+
+Cloner le dépôt, puis entrer dans son répertoire :
 
 ```bash
 git clone https://github.com/Lekylouch/FindME.git
 cd FindME
 ```
 
-## Préparer l’environnement Python
+Les commandes suivantes sont à exécuter depuis la racine `FindME/`
 
-Sous Windows, dans PowerShell :
+## 3. Préparer l'environnement
+
+### Prérequis
+- Git.
+- Python **3.10 ou supérieur**.
+- Node.js **22.20 ou supérieur**, avec npm, pour le frontend.
+
+### Windows (PowerShell)
 
 ```powershell
 py -m venv .venv
@@ -23,7 +47,7 @@ py -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Sous Linux ou macOS :
+### Linux / macOS
 
 ```bash
 python3 -m venv .venv
@@ -31,11 +55,85 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-## Organisation du travail
+### Dépendances du frontend
 
-La branche `main` est la branche commune du projet et doit rester stable. Ne faites pas directement vos modifications sur `main`. Chacun crée une branche distincte pour chaque fonctionnalité ou correction, toujours à partir de la dernière version de `main`.
+Depuis la racine du dépôt :
 
-Avant de commencer une tâche, mettez `main` à jour puis créez votre branche :
+```bash
+cd web
+npm ci
+cd ..
+```
+
+### Configuration locale du frontend
+
+Si le fichier `web/.env` n'existe pas, créer une copie de son modèle **depuis la racine du dépôt** :
+
+Sous Windows (PowerShell) :
+
+```powershell
+Copy-Item web\.env.example web\.env
+```
+
+Sous Linux / macOS :
+
+```bash
+cp web/.env.example web/.env
+```
+
+Pour appeler l'API FastAPI locale plutôt que les données de démonstration, renseigner dans `web/.env` :
+
+```dotenv
+VITE_MOCK=0
+```
+
+## 4. Lancement et déploiement des applications
+
+### Exécution en local
+
+Deux terminaux sont nécessaires : un pour l'API, l'autre pour l'interface.
+
+**Terminal 1 : API FastAPI**, à la racine du dépôt.
+
+Windows :
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+Linux / macOS :
+
+```bash
+./.venv/bin/python -m uvicorn app.main:app --reload
+```
+
+**Terminal 2 : interface Web**, depuis la racine du dépôt :
+
+```bash
+cd web
+npm run dev
+```
+
+Adresses locales :
+
+- Interface Web : <http://localhost:5173>
+- API : <http://localhost:8000>
+- Documentation interactive FastAPI : <http://localhost:8000/docs>
+
+Le proxy Vite transmet les requêtes `/api` à l'API locale. Arrêter chaque serveur avec `Ctrl + C`.
+
+
+
+## 5. Organisation du travail et Pull Requests
+
+### Principes
+
+- `main` est la branche commune et doit rester stable.
+- Ne pas travailler directement sur `main`.
+- Créer une branche par fonctionnalité ou correction, à partir de la dernière version de `main`.
+- Faire relire et approuver chaque pull request (PR) par un autre membre avant la fusion.
+
+### Créer une branche
 
 ```bash
 git switch main
@@ -43,178 +141,158 @@ git pull --ff-only
 git switch -c feature/nom-de-la-fonctionnalite
 ```
 
-Exemples de noms de branches :
+Exemples :
 
 - `feature/recherche-itineraire`
 - `feature/verification-connexite`
-- `test/algorithme-dijkstra`
 - `feature/python-graph-algo`
 
-Travaillez et enregistrez vos changements sur votre branche. Avant de les proposer, vérifiez les fichiers modifiés et lancez les tests :
+### Vérifier, commiter et pousser
 
 ```bash
 git status
-python -m pytest
-```
-
-Ajoutez uniquement les fichiers liés à votre tâche, puis vérifiez ce qui sera inclus dans le commit :
-
-```bash
 git add chemin/du/fichier
 git status
 git diff --cached
-```
-
-Si les changements préparés sont corrects, créez le commit et envoyez votre branche sur GitHub :
-
-```bash
 git commit -m "Décrit brièvement la modification"
 git push -u origin feature/nom-de-la-fonctionnalite
 ```
 
-## Intégrer une fonctionnalité à `main`
+Adapter le nom de branche et les fichiers ajoutés à sa tâche.
 
-Après avoir envoyé votre branche, ouvrez une pull request (PR) sur GitHub et demandez son intégration dans `main`. Un autre membre du groupe doit relire la PR et l’approuver. La fusion ne doit avoir lieu qu’après cette validation et la réussite des tests. Ne fusionnez pas une PR qui n’a pas été relue ou dont les tests échouent.
+### Ouvrir et fusionner une PR
 
-Après la fusion de la PR, mettez votre branche locale `main` à jour, puis supprimez la branche locale terminée :
+1. Ouvrir une pull request depuis sa branche vers `main` sur GitHub.
+2. Demander la relecture d'un autre membre.
+3. Corriger les remarques de la relecture.
+4. Fusionner la PR après approbation.
 
-```bash
-git switch main
-git pull --ff-only
-git branch -d feature/nom-de-la-fonctionnalite
-```
+Après la fusion, supprimez la branche locale terminée avec `git branch -d`.
 
-Si Git refuse de supprimer la branche parce que la PR a été fusionnée avec **Squash and merge**, vérifiez d’abord sur GitHub que la PR est bien fusionnée. Vous pourrez alors supprimer la branche locale avec `git branch -D feature/nom-de-la-fonctionnalite`.
-
-GitHub peut également supprimer automatiquement la branche distante après la fusion. Pour activer cette option, un administrateur du dépôt ouvre **Settings > General > Pull Requests**, coche **Automatically delete head branches**, puis enregistre le réglage. Cette option ne supprime que la branche sur GitHub ; chaque membre supprime toujours sa branche locale avec la commande ci-dessus.
-
-Moteur algorithmique & backend Python (python/)
-La partie algorithmique (issue du prototype local et apportée sur la branche dédiée feat/python-graph-algo) est placée dans python/ à la racine du dépôt, au même niveau que ressources/ et web/.
-
-### Architecture du dépôt
+## 6. Structure du code
 
 ```text
 FindME/
-├── .github/workflows/deploy.yml
+├── .github/workflows/deploy.yml    # workflow de déploiement du frontend
+├── app/
+│   ├── main.py                     # application FastAPI et routes HTTP
+│   └── adapters.py                 # adaptation des résultats en JSON
 ├── python/
-│   ├── metro_graph/            # structures, graphe, chargeurs V1/V2, algorithmes, service
-│   └── tests/                  # tests unitaires (unittest)
+│   ├── metro_graph/                # graphe, traitements, algorithmes, services
 ├── ressources/
 │   ├── Examples/
-│   ├── Version1/               # metro.txt, pospoints.txt (données V1 de référence)
+│   ├── Version1/                   # metro.txt, pospoints.txt, image du plan
 │   └── Version2_Version3/
-└── web/                        # interface React / TypeScript / Vite                       # interface React / TypeScript / Vite
+└── web/                            # application React / TypeScript / Vite
 ```
 
-### Modules et algorithmes 
+### Répartition des responsabilités
 
-| Sujet | Réalisation | Fichier |
+1. **Moteur Python** (`python/metro_graph/`) : charge les données, modélise le réseau et exécute les algorithmes.
+2. **API** (`app/`) : reçoit les requêtes HTTP, appelle le moteur et transforme les résultats en JSON.
+3. **Web** (`web/`) : recueille les choix de l'utilisateur et affiche les résultats renvoyés par l'API.
+
+## 7. Moteur Python
+
+Le moteur algorithmique est regroupé dans `python/metro_graph/`. Dans le graphe, un sommet représente un couple **(station, ligne)** : une station desservie par plusieurs lignes peut donc correspondre à plusieurs sommets, reliés par des correspondances.
+
+### Modules
+
+| Sujet | Principe | Fichier |
 |---|---|---|
-| Graphe valué | Liste d’adjacence + liste d’arêtes ; sommet = (station, ligne) | `python/metro_graph/graph.py` |
-| Connexité | BFS O(V+E) + simulation de fermetures de lignes/stations | `python/metro_graph/connectivity.py` |
-| ACPM | Kruskal + Union-Find, propagation, poids total | `python/metro_graph/mst.py` |
-| PCC | Dijkstra (tas maison), multi-sources/cibles, correspondances | `python/metro_graph/shortest_path.py` |
-| Chargement V1 | Nettoyage et parsing metro.txt / pospoints.txt | `python/metro_graph/loader_v1.py` |
-| Pipeline V2 (GTFS) | Prétraitement GTFS IDFM → graphe | `python/metro_graph/gtfs.py`, `python/metro_graph/loader_v2.py` |
-| Orchestration | Préparation des graphes et requêtes métier | `python/metro_graph/service.py` |
-| Tests | unittest (algorithmes, GTFS, API/conformité) | `python/tests/` |
+| Graphe valué | Liste d'adjacence et liste d'arêtes | `python/metro_graph/graph.py` |
+| Connexité | BFS et simulation de fermeture de stations/lignes | `python/metro_graph/connectivity.py` |
+| ACPM | Kruskal, Union-Find, étapes et poids total | `python/metro_graph/mst.py` |
+| Plus court chemin | Dijkstra, plusieurs sources/cibles, correspondances | `python/metro_graph/shortest_path.py` |
+| Chargement V1 | Lecture, nettoyage et parsing des fichiers V1 | `python/metro_graph/loader_v1.py` |
+| Pipeline V2 | Prétraitement GTFS Île-de-France Mobilités et chargement du graphe | `python/metro_graph/gtfs.py`, `python/metro_graph/loader_v2.py` |
+| Service | Préparation des graphes et requêtes métier | `python/metro_graph/service.py` |
 
-### Données V1 / V2 et choix de PR
+### Données
 
-- **Données V1** : `metro.txt` et `pospoints.txt` restent dans `ressources/Version1/` (non dupliqués dans `python/data/v1/` pour éviter les doublons dans la PR).
-- **Fichiers exclus de la PR** : les fichiers autonomes de l’ancien prototype (`server.py`, `lancer.bat`, `lancer.sh`, `lancer.command`, `docs/`, `venv/`) n’ont pas été poussés afin de ne pas créer de doublon avec Flask / `web/`.
+- **V1** : `ressources/Version1/metro.txt` et `ressources/Version1/pospoints.txt` sont conservés à leur emplacement d'origine pour éviter les doublons.
+- **V2 / V3** : les ressources fournies sont dans `ressources/Version2_Version3/`. Le pipeline V2 s'appuie sur les données GTFS.
 
-### Lancer les tests Python & état de l’intégration
-Lancer les tests Python & état de l’intégration
-`python -m unittest discover -s python/tests`
 
-Les algorithmes et structures de metro_graph/ sont prêts côté Python.
+## 8. Web (frontend)
 
-Limites temporaires avant branchement complet : tant que loader_v1.py / service.py et les tests n’utilisent pas explicitement ressources/Version1/ et que l’API Flask (port 8000) n’est pas reliée à web/, les suites V1Test, ApiTest, ConformityTest et PortabilityTest peuvent remonter des erreurs de chemins ou d’imports (data/v1/, server.py, web/).
+L'interface, appelée **« FindME »**, se trouve dans `web/`. Elle affiche le plan du métro et permet de sélectionner trois modes :
 
-## Le front (interface Web « Tracé »)
+- **Itinéraire** : affiche un trajet, sa durée et les correspondances.
+- **Connexité** : anime le parcours du réseau.
+- **ACPM** : montre la construction de l'arbre, arête par arête, avec des commandes de lecture.
 
-Cette partie explique l'interface à quelqu'un qui ne connaît pas les technologies utilisées. Son code est dans le dossier `web/`.
+Le frontend **ne calcule pas les algorithmes du graphe** : il affiche les résultats du moteur transmis par l'API ou, en mode démonstration, des données simulées.
 
-### Ce que fait le site
+### Technologies
 
-Il affiche le plan du métro et propose trois fonctions, choisies avec les boutons de gauche :
+- **React** : interface découpée en composants réutilisables.
+- **TypeScript** : typage des données de l'interface.
+- **Vite** : serveur de développement et construction de la version distribuable.
+- **SVG** : dessin vectoriel des lignes et parcours.
+- **CSS** : mise en forme et styles.
 
-| Fonction | Ce que l'on voit |
-|---|---|
-| Itinéraire | Le trajet entre deux stations, sa durée et les correspondances |
-| Connexité | Une onde de couleurs qui parcourt le réseau pour montrer que tout est relié |
-| ACPM (arbre couvrant de poids minimal) | L'arbre construit arête par arête, comme une vidéo |
-
-**Le site ne fait aucun calcul sur le graphe.** Les algorithmes appartiennent au serveur Python ; le site leur pose une question et dessine la réponse.
-
-**État actuel :** le serveur n'existe pas encore. Le site utilise des **données de démonstration** (des fichiers enregistrés à l'avance). Un seul trajet est disponible (Pont de Neuilly → Villejuif, Louis Aragon), et l'arbre affiché est celui de Prim, même si l'on choisit Kruskal.
-
-### Lancer le site (en local)
-
-Il faut [Node.js](https://nodejs.org) 22.20 ou plus.
-
-```bash
-cd web
-npm install      # une seule fois : télécharge les bibliothèques
-npm run dev      # lance le site
-```
-
-Ouvrir ensuite http://localhost:5173. Pour l'arrêter : `Ctrl + C` dans le terminal.
-
-### Les technologies et pourquoi
-
-| Outil | Rôle | Pourquoi ce choix |
-|---|---|---|
-| **React** | Construit la page à partir de petits blocs réutilisables, les *composants* | Chaque zone de l'écran se travaille séparément, et l'affichage se met à jour tout seul quand une donnée change |
-| **TypeScript** | JavaScript avec des types (on précise que la durée est un nombre, etc.) | Les erreurs sont signalées avant de lancer le site |
-| **Vite** | Lance le site pendant le développement et prépare la version finale | Rapide et simple à configurer |
-| **SVG** | Format de dessin vectoriel intégré au navigateur, utilisé pour le plan | Reste net quand on zoome, sans bibliothèque de cartographie : chaque trait est le nôtre |
-| **CSS** | Apparence (couleurs, tailles, disposition) | Suffisant ici, sans bibliothèque supplémentaire |
-
-### Organisation des dossiers
+### Organisation de `web/src/`
 
 ```text
 web/src/
-├── main.tsx        point d'entrée : démarre l'application
-├── App.tsx         assemble l'écran et charge les données
-├── api/            seul endroit qui parle au serveur, et les données de démo (mocks/)
-├── store/          les choix de l'utilisateur, partagés par tous les composants
-├── hooks/          les comportements : chargement, zoom, animations
-├── components/     les morceaux de l'écran, un dossier par zone
-├── styles/         les couleurs (tokens.css) et la mise en page
-└── utils/          petites fonctions (afficher une durée, choisir une couleur)
+├── main.tsx       # point d'entrée
+├── App.tsx        # assemblage de l'interface, chargement des données
+├── api/           # client HTTP et données de démonstration (mocks/)
+├── store/         # état partagé et choix de l'utilisateur
+├── hooks/         # chargement, zoom, animations
+├── components/    # composants visuels
+├── styles/        # couleurs et mise en page
+└── utils/         # fonctions utilitaires
 ```
 
-### Les composants
+### Composants principaux
 
-Un *composant* est un morceau d'écran avec son propre code.
+| Composant | Rôle |
+|---|---|
+| `Brand` | Logo et titre |
+| `CommandBar` | Choix des stations et du critère |
+| `StationSelect` | Recherche et sélection d'une station |
+| `ModeRail` | Sélection du mode |
+| `MetroMap` | Plan interactif, zoom et déplacement |
+| `EdgesLayer` | Tronçons du réseau |
+| `RouteLayer` | Tracé de l'itinéraire |
+| `MstLayer` | Arêtes de l'ACPM |
+| `RouteTicket` | Détails du trajet |
+| `ConnectivityPanel` | Contrôle et résultats de connexité |
+| `MstPlayer` | Lecture et navigation dans les étapes de l'ACPM |
+| `LineBadge` | Pastille identifiant une ligne |
 
-| Composant | Ce qu'il affiche | Utilisation |
-|---|---|---|
-| `Brand` | Le logo et le titre | En haut à gauche |
-| `CommandBar` | La barre de recherche | Choisir le départ, l'arrivée et le critère, ou les inverser |
-| `StationSelect` | Une liste déroulante de stations | Utilisé deux fois par `CommandBar` ; taper le début d'un nom permet de le trouver |
-| `ModeRail` | Les trois boutons de gauche | Changer de fonction |
-| `MetroMap` | Le plan et les boutons de zoom | Zoomer à la molette, glisser pour se déplacer, cliquer deux stations |
-| `EdgesLayer` | Les tronçons, à la couleur de leur ligne | Posés sur le plan officiel, qui sert de fond |
-| `RouteLayer` | Le trajet en couleur | Mode itinéraire |
-| `MstLayer` | Les arêtes de l'arbre | Mode ACPM, la dernière ajoutée en jaune |
-| `RouteTicket` | La durée et le détail du trajet | Panneau du bas, mode itinéraire |
-| `ConnectivityPanel` | Le bouton de vérification et son résultat | Panneau du bas, mode connexité |
-| `MstPlayer` | Les boutons lecture, pause, avancer, reculer | Panneau du bas, mode ACPM |
-| `LineBadge` | La pastille ronde d'une ligne | Utilisé par `RouteTicket` |
+### Circulation des données et choix d'interface
 
-### Comment les informations circulent
+1. L'utilisateur choisit un mode ou une station.
+2. Le choix est enregistré dans le `store`.
+3. `App` passe par `api/client.ts` pour demander le résultat.
+4. La carte et le panneau de résultats sont actualisés.
 
-1. L'utilisateur fait un choix (par exemple une station de départ).
-2. Le choix est enregistré dans le **store**, la mémoire commune du site.
-3. `App` demande la nouvelle réponse à `api/client.ts`.
-4. Le plan et le panneau du bas se redessinent avec cette réponse.
+Le fichier `api/client.ts` centralise les échanges avec l'API et le basculement entre données simulées et backend (`VITE_MOCK=0`). Une station géographique n'est dessinée qu'une fois même si elle correspond à plusieurs sommets dans le graphe. Le fond de carte provient de `ressources/Version1/metrof_r.png`, sur lequel les éléments du réseau sont superposés. L'interface prévoit aussi l'utilisation au clavier et la réduction des animations lorsque l'utilisateur le demande via son système.
 
-### Les choix importants
+## 9. API (backend FastAPI)
 
-- **Un seul fichier parle au serveur** (`api/client.ts`) : passer des données de démo à la vraie API ne change rien d'autre. Il suffit de créer un fichier `web/.env` contenant `VITE_MOCK=0` et de lancer le serveur sur le port 8000.
-- **Une station n'est dessinée qu'une fois**, même si plusieurs lignes la desservent (dans le graphe, elle compte un sommet par ligne).
-- **Le plan officiel sert de fond** (`ressources/Version1/metrof_r.png`) : les coordonnées des stations ont été mesurées sur cette image, donc nos stations et nos lignes colorées se superposent exactement. Quand on cherche un trajet, le reste du réseau s'estompe pour le faire ressortir.
-- **Accessibilité** : utilisable au clavier, et les animations sont coupées si le système demande à les réduire.
+L'API HTTP se trouve dans `app/` :
+
+- `app/main.py` initialise FastAPI, charge le graphe V1 au démarrage et déclare les routes.
+- `app/adapters.py` convertit les données du moteur en réponses JSON adaptées au frontend.
+- Les traitements algorithmiques restent dans `python/metro_graph/`.
+
+
+## 10. Références et ressources
+
+Les supports du sujet et les jeux de données sont regroupés dans `ressources/` :
+
+- `ressources/Examples/` : exemples fournis avec le sujet.
+- `ressources/Version1/` : données textuelles V1, positions et plan de référence.
+- `ressources/Version2_Version3/` : ressources des versions suivantes.
+
+Liens utiles :
+
+- [Dépôt GitHub FindME](https://github.com/Lekylouch/FindME)
+- [Node.js](https://nodejs.org/)
+- [Documentation interactive de l'API locale](http://localhost:8000/docs) (accessible uniquement lorsque le serveur démarre)
+
+---
