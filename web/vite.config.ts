@@ -8,6 +8,8 @@ export default defineConfig({
   base: "./",
   server: {
     port: 5173,
+    // Autorise la lecture du plan stocké dans ressources/ (dossier parent).
+    fs: { allow: [".."] },
     // Le futur back FastAPI : les appels /api lui seront transmis.
     proxy: { "/api": "http://localhost:8000" },
   },
