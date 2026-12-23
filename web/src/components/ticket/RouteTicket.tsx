@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { IS_MOCK } from "../../api/client";
+// Démo désactivée : import { IS_MOCK } from "../../api/client";
 import type { Network, Path } from "../../api/types";
 import { useStore } from "../../store/AppStore";
 import { formatDuration, plural } from "../../utils/format";
@@ -15,10 +15,11 @@ export function RouteTicket({ path, error, network }: { path: Path | null; error
 
   const color = (line: string) => network.lines.find((l) => l.id === line)?.color ?? "var(--idle)";
   const stops = path.segments.reduce((sum, s) => sum + s.stops.length - 1, 0);
-  const first = path.segments[0];
-  const last = path.segments[path.segments.length - 1];
+  // const first = path.segments[0];
+  // const last = path.segments[path.segments.length - 1];
   // En démo, prévenir si le trajet affiché n'est pas celui demandé.
-  const isOtherTrip = IS_MOCK && (first.from !== state.from || last.to !== state.to);
+  // Démo désactivée :
+  // const isOtherTrip = IS_MOCK && (first.from !== state.from || last.to !== state.to);
 
   return (
     <>
@@ -28,7 +29,9 @@ export function RouteTicket({ path, error, network }: { path: Path | null; error
         <p>{plural(path.transfers.length, "correspondance")} · {plural(stops, "arrêt")}</p>
       </div>
       <div className="ticket-body">
+        {/* Démo désactivée :
         {isOtherTrip && <p className="demo-note">Mode démo : seul le trajet {first.from} → {last.to} est disponible.</p>}
+        */}
         <ol className="segments">
           {path.segments.map((s, i) => (
             <Fragment key={`${s.line}-${s.from}`}>

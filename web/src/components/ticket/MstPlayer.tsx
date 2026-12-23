@@ -1,4 +1,4 @@
-import { IS_MOCK } from "../../api/client";
+// Démo désactivée : import { IS_MOCK } from "../../api/client";
 import type { Mst, MstAlgo, Station } from "../../api/types";
 import { useStore } from "../../store/AppStore";
 
@@ -37,7 +37,9 @@ export function MstPlayer({ mst, error, stations, step, playing, onStep, onToggl
       </div>
       <div className="ticket-body">
         {error && <p role="alert">Arbre indisponible : {error}</p>}
+        {/* Démo désactivée :
         {IS_MOCK && state.algo === "kruskal" && <p className="demo-note">Mode démo : ce sont les étapes de Prim qui s’affichent.</p>}
+        */}
         <div className="player">
           <button type="button" aria-label="Début" onClick={() => onStep(0)}>⏮</button>
           <button type="button" aria-label="Étape précédente" onClick={() => onStep(step - 1)}>◀</button>

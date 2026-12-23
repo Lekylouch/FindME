@@ -118,7 +118,8 @@ def assign_positions(raw_vertices, raw_edges, points):
     return pos, fallback
 
 
-def load_graph_v1(data_dir: str | Path) -> Graph:
+def load_graph_v1(data_dir: str | Path, neglect_transfers: bool = False) -> Graph:
+    """neglect_transfers=True : correspondances à 0 s, comme le demande le sujet en version 1."""
     data_dir = Path(data_dir)
     raw_vertices, raw_edges = _parse_metro(data_dir / "metro.txt")
     points = _parse_points(data_dir / "pospoints.txt")
@@ -131,5 +132,7 @@ def load_graph_v1(data_dir: str | Path) -> Graph:
     for a, b, w in raw_edges:
         va, vb = g.vertex(a), g.vertex(b)
         kind = TRANSFER if (va.name == vb.name and va.line != vb.line) else RIDE
+        if neglect_transfers and kind == TRANSFER:
+            w = 0  # metro.txt donne 180 à 300 s, que le sujet demande de négliger
         g.add_edge(Edge(a, b, w, kind))
     return g

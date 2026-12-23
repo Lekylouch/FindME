@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import type { Connectivity } from "../api/types";
-import { useReducedMotion } from "./useReducedMotion";
 
-/** Niveau atteint par l'onde : +1 toutes les 90 ms (état final direct si animations réduites). */
+/** Niveau atteint par l'onde : +1 toutes les 90 ms.
+ * Elle se joue même si le système demande de réduire les animations : déclenchée par un bouton,
+ * elle montre le parcours en largeur, ce qui fait partie de la démonstration. */
 export function useConnectivityWave(data: Connectivity | null) {
-  const reduced = useReducedMotion();
   const [wave, setWave] = useState(-1);
 
   useEffect(() => {
@@ -13,10 +13,6 @@ export function useConnectivityWave(data: Connectivity | null) {
       return;
     }
     const max = Math.max(...data.levels);
-    if (reduced) {
-      setWave(max);
-      return;
-    }
     let level = 0;
     setWave(0);
     const timer = setInterval(() => {
@@ -24,7 +20,7 @@ export function useConnectivityWave(data: Connectivity | null) {
       if (level >= max) clearInterval(timer);
     }, 90);
     return () => clearInterval(timer);
-  }, [data, reduced]);
+  }, [data]);
 
   return wave;
 }

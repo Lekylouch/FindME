@@ -33,7 +33,7 @@ export function App() {
     if (mode !== "connectivity") setChecked(0);
   }, [mode]);
 
-  if (network.error) return <p className="message" role="alert">Impossible de charger le plan : {network.error}. Rechargez la page.</p>;
+  if (network.error) return <p className="message" role="alert">Impossible de charger le plan : {network.error}. Vérifiez que le serveur Python est lancé, puis rechargez la page.</p>;
   if (!network.data || !stations.data) return <p className="message">Chargement du plan…</p>;
 
   return (
