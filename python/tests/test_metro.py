@@ -1,15 +1,26 @@
 import json
 import random
+import re
 import sys
 import tempfile
 import threading
+import time
 import unittest
+import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
+REPO = ROOT.parent
+sys.path.insert(0, str(REPO))  # pour importer app/ et lancer.py
+
+# CORRECTION : les tests visaient une ancienne organisation du projet (python/data/v1, server.py, python/web).
+# Les données sont dans ressources/Version1 et le serveur est app/main.py.
+# Ancien chemin : ROOT / "data" / "v1"
+DATA = REPO / "ressources" / "Version1"
 
 import gtfs_fixture  # noqa: E402
 from metro_graph.connectivity import bfs, check_connectivity, connected_components  # noqa: E402
@@ -74,7 +85,7 @@ class StructuresTest(unittest.TestCase):
 class V1Test(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.g = load_graph_v1(ROOT / "data" / "v1")
+        cls.g = load_graph_v1(DATA)
 
     def test_loading(self):
         g = self.g
@@ -434,49 +445,53 @@ class DurationVoteTest(unittest.TestCase):
         self.assertEqual(self.build([240, 120, 240, 120]), 120 + 10)
 
 
-class ApiTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.net = Networks(ROOT)
-
-    def test_malformed_requests_never_crash(self):
-        post = lambda path, body: handle(self.net, "POST", path, {}, body)[0]  # noqa: E731
-        self.assertEqual(post("/api/mst", {"version": ["v1"]}), 404)
-        self.assertEqual(post("/api/path", {"from": ["Nation"], "to": "Châtelet"}), 400)
-        self.assertEqual(post("/api/path", {"from": "Nation", "to": 5}), 400)
-        self.assertEqual(post("/api/connectivity", {"closed_lines": "4"}), 400)
-        self.assertEqual(post("/api/connectivity", {"closed_stations": [1, 2]}), 400)
-        self.assertEqual(post("/api/connectivity", {"closed_lines": None}), 200)
-        self.assertEqual(post("/api/connectivity", {"start": 3}), 400)
-
-    def test_errors(self):
-        self.assertEqual(handle(self.net, "POST", "/api/path", {}, {"from": "X", "to": "Nation"})[0], 400)
-        self.assertEqual(handle(self.net, "POST", "/api/path", {}, {"from": "Nation", "to": "Nation"})[0], 400)
-        self.assertEqual(handle(self.net, "GET", "/api/nope", {}, {})[0], 404)
-        self.assertEqual(handle(self.net, "GET", "/api/graph", {"version": "zzz"}, {})[0], 404)
-        self.assertEqual(handle(self.net, "POST", "/api/connectivity", {}, {"closed_lines": ["99"]})[0], 400)
-
-    def test_http_server(self):
-        import server
-        httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
-        threading.Thread(target=httpd.serve_forever, daemon=True).start()
-        base = f"http://127.0.0.1:{httpd.server_address[1]}"
-        try:
-            self.assertIn(b"<!doctype html>", urllib.request.urlopen(base + "/").read().lower())
-            self.assertEqual(len(json.load(urllib.request.urlopen(base + "/api/graph?version=v1"))["vertices"]), 376)
-            req = urllib.request.Request(base + "/api/mst", data=b'{"version":"v1"}', headers={"Content-Type": "application/json"})
-            self.assertEqual(json.load(urllib.request.urlopen(req))["edge_count"], 375)
-            with self.assertRaises(urllib.error.HTTPError) as cm:
-                urllib.request.urlopen(base + "/..%2f..%2fetc/passwd")
-            self.assertIn(cm.exception.code, (403, 404))
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
+# ANCIEN CODE, désactivé : tests de l'ancienne API (service.py, qui lit python/data/v1) et de server.py.
+# Remplacés par AppTest, plus bas, qui teste le serveur réellement utilisé.
+# class ApiTest(unittest.TestCase):
+#     @classmethod
+#     def setUpClass(cls):
+#         cls.net = Networks(ROOT)
+#
+#     def test_malformed_requests_never_crash(self):
+#         post = lambda path, body: handle(self.net, "POST", path, {}, body)[0]  # noqa: E731
+#         self.assertEqual(post("/api/mst", {"version": ["v1"]}), 404)
+#         self.assertEqual(post("/api/path", {"from": ["Nation"], "to": "Châtelet"}), 400)
+#         self.assertEqual(post("/api/path", {"from": "Nation", "to": 5}), 400)
+#         self.assertEqual(post("/api/connectivity", {"closed_lines": "4"}), 400)
+#         self.assertEqual(post("/api/connectivity", {"closed_stations": [1, 2]}), 400)
+#         self.assertEqual(post("/api/connectivity", {"closed_lines": None}), 200)
+#         self.assertEqual(post("/api/connectivity", {"start": 3}), 400)
+#
+#     def test_errors(self):
+#         self.assertEqual(handle(self.net, "POST", "/api/path", {}, {"from": "X", "to": "Nation"})[0], 400)
+#         self.assertEqual(handle(self.net, "POST", "/api/path", {}, {"from": "Nation", "to": "Nation"})[0], 400)
+#         self.assertEqual(handle(self.net, "GET", "/api/nope", {}, {})[0], 404)
+#         self.assertEqual(handle(self.net, "GET", "/api/graph", {"version": "zzz"}, {})[0], 404)
+#         self.assertEqual(handle(self.net, "POST", "/api/connectivity", {}, {"closed_lines": ["99"]})[0], 400)
+#
+#     def test_http_server(self):
+#         import server
+#         httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+#         threading.Thread(target=httpd.serve_forever, daemon=True).start()
+#         base = f"http://127.0.0.1:{httpd.server_address[1]}"
+#         try:
+#             self.assertIn(b"<!doctype html>", urllib.request.urlopen(base + "/").read().lower())
+#             self.assertEqual(len(json.load(urllib.request.urlopen(base + "/api/graph?version=v1"))["vertices"]), 376)
+#             req = urllib.request.Request(base + "/api/mst", data=b'{"version":"v1"}', headers={"Content-Type": "application/json"})
+#             self.assertEqual(json.load(urllib.request.urlopen(req))["edge_count"], 375)
+#             with self.assertRaises(urllib.error.HTTPError) as cm:
+#                 urllib.request.urlopen(base + "/..%2f..%2fetc/passwd")
+#             self.assertIn(cm.exception.code, (403, 404))
+#         finally:
+#             httpd.shutdown()
+#             httpd.server_close()
 
 
 class ConformityTest(unittest.TestCase):
     """Preuves automatiques du respect des consignes du sujet."""
-    FILES = sorted((ROOT / "metro_graph").glob("*.py")) + [ROOT / "server.py", ROOT / "prepare_v2.py"]
+    # Ancien code : FILES = ... + [ROOT / "server.py", ROOT / "prepare_v2.py"]  (fichiers disparus)
+    FILES = sorted((ROOT / "metro_graph").glob("*.py"))  # le moteur : graphe et algorithmes
+    OUTSIDE = sorted((REPO / "app").glob("*.py")) + [REPO / "lancer.py"]  # serveur web et lancement
     FORBIDDEN = {"heapq", "bisect", "collections", "itertools", "queue", "statistics", "functools",
                  "networkx", "numpy", "scipy", "pandas", "flask", "django", "fastapi", "requests"}
 
@@ -506,7 +521,7 @@ class ConformityTest(unittest.TestCase):
     def test_no_builtin_sort_anywhere(self):
         """Aucun sorted() / .sort() dans le code du projet : tout passe par notre merge_sort."""
         import ast
-        for f in self.FILES:
+        for f in self.FILES + self.OUTSIDE:
             for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
                 if isinstance(node, ast.Call):
                     fn = node.func
@@ -524,72 +539,183 @@ class PortabilityTest(unittest.TestCase):
         """Données enregistrées sous Windows (fins de ligne CRLF, BOM UTF-8) : même graphe."""
         with tempfile.TemporaryDirectory() as tmp:
             for name in ("metro.txt", "pospoints.txt"):
-                raw = (ROOT / "data" / "v1" / name).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+                raw = (DATA / name).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
                 (Path(tmp) / name).write_bytes(b"\xef\xbb\xbf" + raw)
             g = load_graph_v1(tmp)
-            ref = load_graph_v1(ROOT / "data" / "v1")
+            ref = load_graph_v1(DATA)
             self.assertEqual((len(g), len(g.edges)), (len(ref), len(ref.edges)))
             self.assertEqual([(v.x, v.y) for v in g.vertices.values()], [(v.x, v.y) for v in ref.vertices.values()])
 
-    def test_server_mime_head_and_port_fallback(self):
-        import os
-        from unittest import mock
-        import server
-        with mock.patch.dict(os.environ):
-            os.environ.pop("PORT", None)
-            a = server.bind("127.0.0.1", 18765)
-            b = server.bind("127.0.0.1", a.server_address[1])   # port déjà pris -> le suivant
-            try:
-                self.assertNotEqual(a.server_address[1], b.server_address[1])
-            finally:
-                a.server_close(); b.server_close()
-        httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
-        threading.Thread(target=httpd.serve_forever, daemon=True).start()
-        base = f"http://127.0.0.1:{httpd.server_address[1]}"
-        try:
-            for path, mime in (("/js/app.js", "text/javascript"), ("/css/style.css", "text/css"),
-                               ("/assets/metro_v1.png", "image/png"), ("/", "text/html")):
-                r = urllib.request.urlopen(base + path)
-                self.assertTrue(r.headers["Content-Type"].startswith(mime), (path, r.headers["Content-Type"]))
-            head = urllib.request.urlopen(urllib.request.Request(base + "/", method="HEAD"))
-            self.assertEqual((head.status, head.read()), (200, b""))
-        finally:
-            httpd.shutdown(); httpd.server_close()
+    # ANCIEN CODE, désactivé : tests de server.py et de l'ancien site (python/web), qui n'existent plus.
+    # Le type MIME, le site hors ligne et le repli de port sont testés par AppTest et LauncherTest.
+#     def test_server_mime_head_and_port_fallback(self):
+#         import os
+#         from unittest import mock
+#         import server
+#         with mock.patch.dict(os.environ):
+#             os.environ.pop("PORT", None)
+#             a = server.bind("127.0.0.1", 18765)
+#             b = server.bind("127.0.0.1", a.server_address[1])   # port déjà pris -> le suivant
+#             try:
+#                 self.assertNotEqual(a.server_address[1], b.server_address[1])
+#             finally:
+#                 a.server_close(); b.server_close()
+#         httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+#         threading.Thread(target=httpd.serve_forever, daemon=True).start()
+#         base = f"http://127.0.0.1:{httpd.server_address[1]}"
+#         try:
+#             for path, mime in (("/js/app.js", "text/javascript"), ("/css/style.css", "text/css"),
+#                                ("/assets/metro_v1.png", "image/png"), ("/", "text/html")):
+#                 r = urllib.request.urlopen(base + path)
+#                 self.assertTrue(r.headers["Content-Type"].startswith(mime), (path, r.headers["Content-Type"]))
+#             head = urllib.request.urlopen(urllib.request.Request(base + "/", method="HEAD"))
+#             self.assertEqual((head.status, head.read()), (200, b""))
+#         finally:
+#             httpd.shutdown(); httpd.server_close()
+#
+#     def test_raw_http_abuse_gets_clean_errors(self):
+#         """Octet nul dans l'URL, Content-Length négatif, JSON invalide : réponse 4xx propre, serveur toujours vivant."""
+#         import socket
+#         import server
+#         httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+#         threading.Thread(target=httpd.serve_forever, daemon=True).start()
+#         port = httpd.server_address[1]
+#
+#         def raw(data):
+#             with socket.create_connection(("127.0.0.1", port), timeout=5) as s:
+#                 s.sendall(data)
+#                 return s.recv(300).split(b"\r\n")[0]
+#         try:
+#             self.assertIn(b" 400 ", raw(b"GET /%00 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"))
+#             self.assertIn(b" 400 ", raw(b"POST /api/mst HTTP/1.1\r\nHost: x\r\nContent-Length: -5\r\nConnection: close\r\n\r\n{}"))
+#             self.assertIn(b" 400 ", raw(b"POST /api/mst HTTP/1.1\r\nHost: x\r\nContent-Length: 3\r\nConnection: close\r\n\r\n{{{"))
+#             self.assertIn(b" 200 ", raw(b"GET /api/versions HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"))  # toujours vivant
+#         finally:
+#             httpd.shutdown(); httpd.server_close()
+#
+#     def test_lan_ip_is_text_or_none(self):
+#         import server
+#         ip = server.lan_ip()
+#         self.assertTrue(ip is None or ip.count(".") == 3)
+#
+#     def test_frontend_files_exist_and_no_external_resources(self):
+#         web = ROOT / "web"
+#         html = (web / "index.html").read_text(encoding="utf-8")
+#         for needed in ("css/style.css", "js/app.js"):
+#             self.assertTrue((web / needed).exists())
+#         self.assertNotIn("http://", html.replace("http://www.w3.org", ""))
+#         self.assertNotIn("https://", html)   # aucun CDN : fonctionne hors-ligne
+#         for js in (web / "js").glob("*.js"):
+#             self.assertNotIn("http", js.read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", ""), js.name)
 
-    def test_raw_http_abuse_gets_clean_errors(self):
-        """Octet nul dans l'URL, Content-Length négatif, JSON invalide : réponse 4xx propre, serveur toujours vivant."""
+
+# ---------- Application actuelle : serveur FastAPI (app/main.py) et site construit (app/static) ----------
+class AppTest(unittest.TestCase):
+    """Démarre le vrai serveur sur un port libre et l'interroge en HTTP, comme le fait le navigateur."""
+
+    @classmethod
+    def setUpClass(cls):
+        import uvicorn
+        from app.main import app
+        cls.server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="critical"))
+        cls.thread = threading.Thread(target=cls.server.run, daemon=True)
+        cls.thread.start()
+        limit = time.time() + 20
+        while not cls.server.started:
+            if time.time() > limit or not cls.thread.is_alive():
+                raise RuntimeError("Le serveur n'a pas démarré.")
+            time.sleep(0.05)
+        cls.base = f"http://127.0.0.1:{cls.server.servers[0].sockets[0].getsockname()[1]}"
+        cls.g = app.state.graph
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.should_exit = True
+        cls.thread.join(10)
+
+    def get(self, path, **params):
+        url = self.base + path + ("?" + urllib.parse.urlencode(params) if params else "")
+        try:
+            with urllib.request.urlopen(url) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError as err:
+            return err.code, json.load(err)
+
+    def transfers_on(self, path):
+        return sum(self.g.edge_between(a, b).kind == TRANSFER for a, b in zip(path, path[1:]))
+
+    def test_network_and_stations(self):
+        net = self.get("/api/network")[1]
+        self.assertEqual((len(net["stations"]), len(net["edges"]), len(net["lines"])), (376, 473, 16))
+        self.assertEqual({e["w"] for e in net["edges"] if e["kind"] == "transfer"}, {0})  # version 1
+        self.assertEqual(len(self.get("/api/stations")[1]), 296)
+
+    def test_path_is_optimal_for_both_criteria(self):
+        """Comparé à Bellman-Ford : critère principal d'abord, l'autre pour départager."""
+        keys = {"time": lambda e: e.weight * 1000 + (e.kind == TRANSFER),
+                "transfers": lambda e: e.weight + 10**9 * (e.kind == TRANSFER)}
+        names, rnd = self.g.station_names(), random.Random(7)
+        for _ in range(40):
+            a, b = rnd.sample(names, 2)
+            for criterion, key in keys.items():
+                status, res = self.get("/api/path", **{"from": a, "to": b, "criterion": criterion})
+                self.assertEqual(status, 200)
+                dist = bellman_ford(self.g, self.g.vertices_of_station(a), key)
+                best = min(dist[v] for v in self.g.vertices_of_station(b))
+                n = self.transfers_on(res["path"])
+                got = res["total_s"] * 1000 + n if criterion == "time" else res["total_s"] + 10**9 * n
+                self.assertEqual(got, best, (a, b, criterion))
+
+    def test_reference_trip_through_api(self):
+        trip = {"from": "Pont de Neuilly", "to": "Villejuif, Louis Aragon"}
+        fast = self.get("/api/path", **trip)[1]
+        few = self.get("/api/path", criterion="transfers", **trip)[1]
+        self.assertEqual((fast["total_s"], len(fast["transfers"])), (1160, 5))
+        self.assertEqual((few["total_s"], len(few["transfers"])), (1214, 1))
+        self.assertEqual([s["line"] for s in few["segments"]], ["1", "7"])
+
+    def test_direction_before_a_fork_names_both_termini(self):
+        res = self.get("/api/path", **{"from": "Châtelet", "to": "Place Monge"})[1]
+        self.assertEqual(res["segments"][-1]["direction"], "Mairie d'Ivry ou Villejuif, Louis Aragon")
+
+    def test_connectivity_levels_are_indexed_by_vertex(self):
+        res = self.get("/api/connectivity")[1]
+        self.assertEqual((res["connected"], res["components"], res["sizes"]), (True, 1, [376]))
+        levels = res["levels"]
+        self.assertEqual(levels[res["visited_order"][0]], 0)
+        for e in self.g.edges:  # propriété d'un parcours en largeur : voisins à un niveau d'écart au plus
+            self.assertLessEqual(abs(levels[e.a] - levels[e.b]), 1)
+
+    def test_mst_prim_and_kruskal(self):
+        for algo in ("prim", "kruskal"):
+            res = self.get("/api/mst", algo=algo)[1]
+            self.assertEqual((res["total_w"], len(res["edges"]), res["steps"][-1]["cumul_w"]), (12856, 375, 12856))
+
+    def test_errors(self):
+        self.assertEqual(self.get("/api/path", **{"from": "Zzz", "to": "Nation"})[0], 404)
+        self.assertEqual(self.get("/api/path", **{"from": "Nation", "to": "Nation"})[0], 400)
+        self.assertEqual(self.get("/api/path", **{"from": "Nation", "to": "Bastille", "criterion": "x"})[0], 422)
+        self.assertEqual(self.get("/api/nope")[0], 404)
+
+    def test_site_is_served_without_external_resources(self):
+        with urllib.request.urlopen(self.base + "/") as r:
+            html = r.read().decode("utf-8")
+        self.assertIn("<!doctype html>", html.lower())
+        self.assertNotIn('src="http', html)
+        self.assertNotIn('href="http', html)  # aucun CDN : fonctionne hors ligne
+        script = re.search(r'src="\./(assets/[^"]+\.js)"', html).group(1)
+        with urllib.request.urlopen(f"{self.base}/{script}") as r:
+            self.assertTrue(r.headers["Content-Type"].startswith("text/javascript"))
+
+
+class LauncherTest(unittest.TestCase):
+    def test_port_fallback(self):
         import socket
-        import server
-        httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
-        threading.Thread(target=httpd.serve_forever, daemon=True).start()
-        port = httpd.server_address[1]
-
-        def raw(data):
-            with socket.create_connection(("127.0.0.1", port), timeout=5) as s:
-                s.sendall(data)
-                return s.recv(300).split(b"\r\n")[0]
-        try:
-            self.assertIn(b" 400 ", raw(b"GET /%00 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"))
-            self.assertIn(b" 400 ", raw(b"POST /api/mst HTTP/1.1\r\nHost: x\r\nContent-Length: -5\r\nConnection: close\r\n\r\n{}"))
-            self.assertIn(b" 400 ", raw(b"POST /api/mst HTTP/1.1\r\nHost: x\r\nContent-Length: 3\r\nConnection: close\r\n\r\n{{{"))
-            self.assertIn(b" 200 ", raw(b"GET /api/versions HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"))  # toujours vivant
-        finally:
-            httpd.shutdown(); httpd.server_close()
-
-    def test_lan_ip_is_text_or_none(self):
-        import server
-        ip = server.lan_ip()
-        self.assertTrue(ip is None or ip.count(".") == 3)
-
-    def test_frontend_files_exist_and_no_external_resources(self):
-        web = ROOT / "web"
-        html = (web / "index.html").read_text(encoding="utf-8")
-        for needed in ("css/style.css", "js/app.js"):
-            self.assertTrue((web / needed).exists())
-        self.assertNotIn("http://", html.replace("http://www.w3.org", ""))
-        self.assertNotIn("https://", html)   # aucun CDN : fonctionne hors-ligne
-        for js in (web / "js").glob("*.js"):
-            self.assertNotIn("http", js.read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", ""), js.name)
+        import lancer
+        with socket.socket() as busy:
+            busy.bind(("127.0.0.1", 0))
+            port = busy.getsockname()[1]
+            self.assertNotEqual(lancer.free_port(port), port)
 
 
 if __name__ == "__main__":

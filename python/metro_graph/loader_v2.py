@@ -1,3 +1,6 @@
+# AVERTISSEMENT : code de la VERSION 2 (chargement du graphe GTFS).
+# Notre projet est la VERSION 1 : ce travail n'est ni demandé ni noté. Inutile d'y passer du temps.
+# Il n'est pas utilisé par l'application (seul service.py l'importe).
 """Chargement du graphe V2 depuis graph_v2.txt (produit par gtfs.prepare_graph)."""
 from __future__ import annotations
 

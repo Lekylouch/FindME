@@ -1,3 +1,5 @@
+# AVERTISSEMENT : script de l'ancienne interface (server.py, V2). Il ne fonctionne plus avec le site React
+# et n'est pas lancé par pytest. Conservé pour trace.
 """Test de bout en bout dans un vrai navigateur (OPTIONNEL – seul fichier du projet à utiliser une bibliothèque externe).
 
 Ce script n'est PAS nécessaire pour utiliser ou corriger le projet : il sert à rejouer, dans Chromium piloté

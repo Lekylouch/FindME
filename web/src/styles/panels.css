@@ -19,7 +19,8 @@
 .ticket-body { flex: 1; min-width: 0; padding: 16px 20px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
 .demo-note { font-size: 12px; color: var(--muted); }
 
-.segments { display: flex; align-items: center; gap: 12px; list-style: none; overflow-x: auto; }
+/* position: relative garde le texte masqué des pastilles dans la zone qui défile (sinon la page déborde). */
+.segments { position: relative; display: flex; align-items: center; gap: 12px; list-style: none; overflow-x: auto; }
 .segment { display: flex; flex: none; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; background: var(--field); border-radius: 14px; }
 .segment h3 { font-size: 14px; font-weight: 600; }
 .segment p { font-size: 12px; color: var(--muted); }

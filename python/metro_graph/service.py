@@ -1,3 +1,6 @@
+# AVERTISSEMENT : ancienne couche API, qui gère aussi la VERSION 2.
+# Notre projet est la VERSION 1 : ce travail n'est ni demandé ni noté. Inutile d'y passer du temps.
+# L'application utilise app/main.py (FastAPI) à la place ; seuls des tests s'en servent encore.
 """Couche « API » indépendante de HTTP (donc testable directement) : (méthode, chemin, corps) -> (statut, JSON)."""
 from __future__ import annotations
 

@@ -59,7 +59,10 @@ def path_to_json(graph: Graph, path: list[int]) -> dict:
 
         segments.append({
             "line": part["line"],
-            "direction": directions[0],
+            # CORRECTION : avant une fourche (lignes 7, 10, 13, 7bis), il y a deux terminus possibles.
+            # Ancien code, qui n'en affichait qu'un et pouvait tromper le voyageur :
+            # "direction": directions[0],
+            "direction": " ou ".join(directions),
             "from": part["stations"][0],
             "to": part["stations"][-1],
             "stops": part["vertices"],
@@ -81,11 +84,16 @@ def path_to_json(graph: Graph, path: list[int]) -> dict:
 
 def connectivity_to_json(graph: Graph) -> dict:
     result = check_connectivity(graph)
+    # Niveau BFS de chaque sommet, rangé par numéro de sommet (-1 = non atteint).
+    level_of = dict(zip(result["bfs"]["order"], result["bfs"]["levels"]))
     return {
         "connected": result["connected"],
         "components": len(result["components"]),
         "visited_order": result["bfs"]["order"],
-        "levels": result["bfs"]["levels"],
+        # CORRECTION : le contrat d'API demande levels[numéro du sommet].
+        # Ancien code, qui rangeait les niveaux dans l'ordre de visite (onde de couleurs fausse) :
+        # "levels": result["bfs"]["levels"],
+        "levels": [level_of.get(vertex_id, -1) for vertex_id in graph.vertex_ids()],
         "sizes": [component["size"] for component in result["components"]],
     }
 

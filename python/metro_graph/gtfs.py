@@ -1,3 +1,6 @@
+# AVERTISSEMENT : code de la VERSION 2 (données GTFS).
+# Notre projet est la VERSION 1 : ce travail n'est ni demandé ni noté. Inutile d'y passer du temps.
+# Il n'est pas utilisé par l'application (app/main.py ne l'importe pas).
 """Version 2 : prétraitement des fichiers GTFS d'Île-de-France Mobilités (IDFM).
 
 Entrée  : dossier GTFS (routes.txt, trips.txt, stops.txt, stop_times.txt, transfers.txt).

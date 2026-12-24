@@ -32,97 +32,62 @@ cd FindME
 
 Les commandes suivantes sont à exécuter depuis la racine `FindME/`
 
-## 3. Préparer l'environnement
+## 3. Lancer l'application (un seul script)
 
-### Prérequis
-- Git.
-- Python **3.10 ou supérieur**.
-- Node.js **22.20 ou supérieur**, avec npm, pour le frontend.
+Il suffit d'avoir **Python 3.10 ou supérieur**. Node.js n'est pas nécessaire : le site est déjà construit dans `app/static/`.
 
-### Windows (PowerShell)
+Sous Windows, double-cliquer sur `lancer.bat`, ou :
 
 ```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-```
-
-### Linux / macOS
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-### Dépendances du frontend
-
-Depuis la racine du dépôt :
-
-```bash
-cd web
-npm ci
-cd ..
-```
-
-### Configuration locale du frontend
-
-Si le fichier `web/.env` n'existe pas, créer une copie de son modèle **depuis la racine du dépôt** :
-
-Sous Windows (PowerShell) :
-
-```powershell
-Copy-Item web\.env.example web\.env
+py lancer.py
 ```
 
 Sous Linux / macOS :
 
 ```bash
-cp web/.env.example web/.env
+python3 lancer.py
 ```
 
-Pour appeler l'API FastAPI locale plutôt que les données de démonstration, renseigner dans `web/.env` :
+Au premier lancement, le script crée l'environnement `.venv` et installe `requirements.txt` (connexion Internet nécessaire). Il ouvre ensuite le navigateur sur <http://localhost:8000> (ou le port libre suivant). `Ctrl + C` arrête le serveur.
 
-```dotenv
-VITE_MOCK=0
-```
+## 4. Développer le projet
 
-## 4. Lancement et déploiement des applications
+Prérequis en plus : Git, et Node.js **22.20 ou supérieur** avec npm. Lancer `lancer.py` une première fois pour créer `.venv`, puis ouvrir deux terminaux.
 
-### Exécution en local
-
-Deux terminaux sont nécessaires : un pour l'API, l'autre pour l'interface.
-
-**Terminal 1 : API FastAPI**, à la racine du dépôt.
-
-Windows :
+**Terminal 1 : API FastAPI**, à la racine du dépôt (Linux / macOS : `./.venv/bin/python`).
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-Linux / macOS :
-
-```bash
-./.venv/bin/python -m uvicorn app.main:app --reload
-```
-
-**Terminal 2 : interface Web**, depuis la racine du dépôt :
+**Terminal 2 : interface Web**
 
 ```bash
 cd web
+npm ci
 npm run dev
 ```
 
-Adresses locales :
+L'interface est alors sur <http://localhost:5173> et la documentation de l'API sur <http://localhost:8000/docs>.
 
-- Interface Web : <http://localhost:5173>
-- API : <http://localhost:8000>
-- Documentation interactive FastAPI : <http://localhost:8000/docs>
+### Lancer les tests
 
-Le proxy Vite transmet les requêtes `/api` à l'API locale. Arrêter chaque serveur avec `Ctrl + C`.
+À la racine du dépôt (Linux / macOS : `./.venv/bin/python`) :
 
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+```
 
+### Reconstruire le site
+
+Après **toute modification dans `web/`**, reconstruire le site servi par `lancer.py`, puis commiter `app/static/` :
+
+```bash
+cd web
+npm run build:local
+```
+
+Le site publié sur GitHub Pages ne peut pas exécuter Python : sans serveur, il ne fonctionne pas.
 
 ## 5. Organisation du travail et Pull Requests
 
@@ -173,17 +138,23 @@ Après la fusion, supprimez la branche locale terminée avec `git branch -d`.
 
 ```text
 FindME/
-├── .github/workflows/deploy.yml    # workflow de déploiement du frontend
+├── lancer.py, lancer.bat           # lancement en un seul script
+├── requirements.txt                # bibliothèques Python
+├── RAPPORT.md                      # rapport du projet
+├── docs/captures/                  # captures d'écran du rapport
+├── .github/workflows/deploy.yml    # publication GitHub Pages, désactivée (lancement manuel seulement)
 ├── app/
 │   ├── main.py                     # application FastAPI et routes HTTP
-│   └── adapters.py                 # adaptation des résultats en JSON
+│   ├── adapters.py                 # adaptation des résultats en JSON
+│   └── static/                     # site déjà construit, servi par le serveur
 ├── python/
-│   ├── metro_graph/                # graphe, traitements, algorithmes, services
+│   ├── metro_graph/                # graphe, chargement des données, algorithmes
+│   └── tests/                      # tests automatiques
 ├── ressources/
 │   ├── Examples/
 │   ├── Version1/                   # metro.txt, pospoints.txt, image du plan
-│   └── Version2_Version3/
-└── web/                            # application React / TypeScript / Vite
+│   └── Version2_Version3/          # non utilisé
+└── web/                            # code source du site (React / TypeScript / Vite)
 ```
 
 ### Répartition des responsabilités
@@ -201,17 +172,18 @@ Le moteur algorithmique est regroupé dans `python/metro_graph/`. Dans le graphe
 | Sujet | Principe | Fichier |
 |---|---|---|
 | Graphe valué | Liste d'adjacence et liste d'arêtes | `python/metro_graph/graph.py` |
-| Connexité | BFS et simulation de fermeture de stations/lignes | `python/metro_graph/connectivity.py` |
-| ACPM | Kruskal, Union-Find, étapes et poids total | `python/metro_graph/mst.py` |
+| Connexité | Parcours en largeur (BFS) | `python/metro_graph/connectivity.py` |
+| ACPM | Kruskal (Union-Find) et Prim, étapes et poids total | `python/metro_graph/mst.py` |
 | Plus court chemin | Dijkstra, plusieurs sources/cibles, correspondances | `python/metro_graph/shortest_path.py` |
 | Chargement V1 | Lecture, nettoyage et parsing des fichiers V1 | `python/metro_graph/loader_v1.py` |
-| Pipeline V2 | Prétraitement GTFS Île-de-France Mobilités et chargement du graphe | `python/metro_graph/gtfs.py`, `python/metro_graph/loader_v2.py` |
-| Service | Préparation des graphes et requêtes métier | `python/metro_graph/service.py` |
+| Itinéraire | Découpage du chemin en lignes, directions et correspondances | `python/metro_graph/itinerary.py` |
+| Structures | Tas binaire, file, Union-Find et tri fusion écrits à la main | `python/metro_graph/structures.py` |
+
+Les fichiers `gtfs.py`, `loader_v2.py` et `service.py` concernent la version 2 ou une ancienne API. L'application ne les utilise pas.
 
 ### Données
 
-- **V1** : `ressources/Version1/metro.txt` et `ressources/Version1/pospoints.txt` sont conservés à leur emplacement d'origine pour éviter les doublons.
-- **V2 / V3** : les ressources fournies sont dans `ressources/Version2_Version3/`. Le pipeline V2 s'appuie sur les données GTFS.
+Le projet est la **version 1** : il lit `ressources/Version1/metro.txt` et `ressources/Version1/pospoints.txt`. Les temps de correspondance sont comptés à 0 s, comme le demande le sujet (réglage `NEGLECT_TRANSFERS` dans `app/main.py`).
 
 
 ## 8. Web (frontend)
@@ -222,7 +194,7 @@ L'interface, appelée **« FindME »**, se trouve dans `web/`. Elle affiche le p
 - **Connexité** : anime le parcours du réseau.
 - **ACPM** : montre la construction de l'arbre, arête par arête, avec des commandes de lecture.
 
-Le frontend **ne calcule pas les algorithmes du graphe** : il affiche les résultats du moteur transmis par l'API ou, en mode démonstration, des données simulées.
+Le frontend **ne calcule pas les algorithmes du graphe** : il affiche les résultats du moteur transmis par l'API. Il faut donc que le serveur Python soit lancé.
 
 ### Technologies
 
@@ -238,7 +210,7 @@ Le frontend **ne calcule pas les algorithmes du graphe** : il affiche les résul
 web/src/
 ├── main.tsx       # point d'entrée
 ├── App.tsx        # assemblage de l'interface, chargement des données
-├── api/           # client HTTP et données de démonstration (mocks/)
+├── api/           # client HTTP (mocks/ : anciennes données de démonstration, désactivées)
 ├── store/         # état partagé et choix de l'utilisateur
 ├── hooks/         # chargement, zoom, animations
 ├── components/    # composants visuels
@@ -270,7 +242,7 @@ web/src/
 3. `App` passe par `api/client.ts` pour demander le résultat.
 4. La carte et le panneau de résultats sont actualisés.
 
-Le fichier `api/client.ts` centralise les échanges avec l'API et le basculement entre données simulées et backend (`VITE_MOCK=0`). Une station géographique n'est dessinée qu'une fois même si elle correspond à plusieurs sommets dans le graphe. Le fond de carte provient de `ressources/Version1/metrof_r.png`, sur lequel les éléments du réseau sont superposés. L'interface prévoit aussi l'utilisation au clavier et la réduction des animations lorsque l'utilisateur le demande via son système.
+Le fichier `api/client.ts` centralise les échanges avec l'API. Les données de démonstration y sont gardées en commentaire, pour trace. Une station géographique n'est dessinée qu'une fois même si elle correspond à plusieurs sommets dans le graphe. Le fond de carte provient de `ressources/Version1/metrof_r.png`, sur lequel les éléments du réseau sont superposés. L'interface prévoit aussi l'utilisation au clavier et la réduction des animations décoratives lorsque l'utilisateur le demande via son système (l'onde de connexité, qui montre le parcours, se joue toujours).
 
 ## 9. API (backend FastAPI)
 
@@ -287,12 +259,12 @@ Les supports du sujet et les jeux de données sont regroupés dans `ressources/`
 
 - `ressources/Examples/` : exemples fournis avec le sujet.
 - `ressources/Version1/` : données textuelles V1, positions et plan de référence.
-- `ressources/Version2_Version3/` : ressources des versions suivantes.
+- `ressources/Version2_Version3/` : ressources des versions suivantes, non utilisées.
 
 Liens utiles :
 
 - [Dépôt GitHub FindME](https://github.com/Lekylouch/FindME)
 - [Node.js](https://nodejs.org/)
-- [Documentation interactive de l'API locale](http://localhost:8000/docs) (accessible uniquement lorsque le serveur démarre)
+- [Documentation interactive de l'API locale](http://localhost:8000/docs) (serveur lancé sur le port 8000 ; `lancer.py` indique le port choisi s'il est différent)
 
 ---

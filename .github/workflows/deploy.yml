@@ -1,9 +1,11 @@
 # Construit le site de web/ et le publie sur GitHub Pages à chaque mise à jour de main.
 name: Publier le site
 
+# PUBLICATION AUTOMATIQUE DÉSACTIVÉE : GitHub Pages ne peut pas exécuter le serveur Python,
+# le site publié ne fonctionnerait pas. Il ne reste que le lancement manuel (onglet Actions).
 on:
-  push:
-    branches: [main]
+  # push:
+  #   branches: [main]
   workflow_dispatch:
 
 permissions:
